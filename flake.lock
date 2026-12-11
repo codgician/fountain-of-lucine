@@ -5,11 +5,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796739950,
-        "narHash": "sha256-rkY6fZAqJ03bYzP0lni/WJCwfPtTe3e2jz0dPFKq6AA=",
+        "lastModified": 1796925653,
+        "narHash": "sha256-A/+/eXy2jiCt4Gsvlk4rntPe7Qz4U6YLnbNnZnwCuOQ=",
         "owner": "codgician",
         "repo": "immortalwrt.nix",
-        "rev": "d013572537fff3fc4fb2c6a629c9ae79bcf35f74",
+        "rev": "a560d3676a79f867c57fb2a3356a371c0719c387",
         "type": "github"
       },
       "original": {
