@@ -1,0 +1,6 @@
+# HomeProxy's DNS hijack sends LAN udp/53 to dnsmasq and sing-box, whose
+# recursive upstreams answer SERVFAIL to non-recursive (RD=0) queries. Those
+# are meant for authoritative servers (lego's DNS-01 propagation check,
+# iterative resolvers), so leave them unredirected. Local destinations keep
+# their dstnat path, so WAN port forwards are unaffected.
+udp dport 53 fib daddr type != local @th,87,1 0 counter accept

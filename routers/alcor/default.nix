@@ -74,6 +74,8 @@ in
     cp ${./rc.local} $out/etc/rc.local
     cp -r ${./sysctl.d}/. $out/etc/sysctl.d
     cp -r ${./hotplug.d}/. $out/etc/hotplug.d
+    mkdir -p $out/usr/share
+    cp -r ${./nftables.d}/. $out/usr/share/nftables.d
 
     # Battery: MCU poller, ubus object (rpcd plugin), enabled service, LuCI status card
     install -Dm755 ${./battery/battery-monitor} $out/usr/sbin/battery-monitor
