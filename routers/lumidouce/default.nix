@@ -9,7 +9,7 @@
 }:
 
 let
-  channel = channels."immortalwrt-25.12";
+  channel = channels."immortalwrt-25.12-snapshot";
   baremetal = false;
   target = "x86";
   variant = "64";
