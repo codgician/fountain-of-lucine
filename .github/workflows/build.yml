@@ -15,58 +15,14 @@ permissions:
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
-# Images are built from source by immortalwrt.nix in three stages, one job each so no job runs
-# into the 6 hour limit of hosted runners: the toolchain and the ImageBuilder (kernel and every
-# package) of each channel and target, then the images of each router. Every stage is pushed to
-# the immortalwrt Attic cache, so unchanged stages are substituted instead of rebuilt.
 jobs:
   setup:
     runs-on: ubuntu-latest
     outputs:
-      groups: ${{ steps.eval.outputs.groups }}
       routers: ${{ steps.eval.outputs.routers }}
       date: ${{ steps.eval.outputs.date }}
     steps:
       - uses: actions/checkout@v6
-      - uses: NixOS/nix-installer-action@main
-        with:
-          extra-conf: |
-            accept-flake-config = true
-            experimental-features = nix-command flakes
-      - name: Evaluate groups and routers
-        id: eval
-        run: |
-          {
-            echo "groups=$(nix eval .#legacyPackages.x86_64-linux.groups --apply 'x: builtins.toJSON (builtins.attrNames x)' --raw)"
-            echo "routers=$(nix eval .#packages.x86_64-linux --apply 'x: builtins.toJSON (builtins.attrNames x)' --raw)"
-            echo "date=$(date +'%Y-%m-%d')"
-          } >> "$GITHUB_OUTPUT"
-
-  toolchain:
-    needs: setup
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
-    strategy:
-      matrix:
-        group: ${{ fromJson(needs.setup.outputs.groups) }}
-      fail-fast: false
-    steps:
-      - &free-disk-space
-        uses: thiagokokada/free-disk-space@main
-        continue-on-error: true
-        with:
-          tool-cache: true
-          usrlocal: true
-          usrmisc: true
-          opt: true
-          varcache: true
-      # The buildroot runs in a bubblewrap FHS view inside the Nix sandbox; Ubuntu blocks
-      # unprivileged user namespaces through AppArmor by default.
-      - &allow-userns
-        name: Allow nested user namespaces
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - &checkout
-        uses: actions/checkout@v6
       - &install-nix
         uses: NixOS/nix-installer-action@main
         with:
@@ -74,9 +30,26 @@ jobs:
             accept-flake-config = true
             experimental-features = nix-command flakes
             builders-use-substitutes = true
-            system-features = nixos-test benchmark big-parallel kvm
-      - &attic
-        name: Setup Attic cache
+      - name: Evaluate routers
+        id: eval
+        run: |
+          {
+            echo "routers=$(nix eval .#packages.x86_64-linux --apply 'x: builtins.toJSON (builtins.attrNames x)' --raw)"
+            echo "date=$(date +'%Y-%m-%d')"
+          } >> "$GITHUB_OUTPUT"
+
+  images:
+    needs: setup
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        router: ${{ fromJson(needs.setup.outputs.routers) }}
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v6
+      - *install-nix
+      # Upstream deletes packages it replaces; the cache keeps older locks buildable.
+      - name: Setup Attic cache
         if: github.ref == 'refs/heads/main'
         uses: ryanccn/attic-action@v0
         with:
@@ -84,43 +57,6 @@ jobs:
           cache: immortalwrt
           token: ${{ secrets.CACHE_PUSH_TOKEN }}
           inputs-from: .
-      - name: Build toolchain for ${{ matrix.group }}
-        run: nix build -L '.#legacyPackages.x86_64-linux.groups."${{ matrix.group }}".toolchain'
-
-  # A job is skipped when any leg of a job it needs failed; run anyway, so one failing group does
-  # not hold back the others (a group whose earlier stage failed retries it here and fails again).
-  imagebuilder:
-    needs: [ setup, toolchain ]
-    if: ${{ !cancelled() && needs.setup.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
-    strategy:
-      matrix:
-        group: ${{ fromJson(needs.setup.outputs.groups) }}
-      fail-fast: false
-    steps:
-      - *free-disk-space
-      - *allow-userns
-      - *checkout
-      - *install-nix
-      - *attic
-      - name: Build ImageBuilder for ${{ matrix.group }}
-        run: nix build -L '.#legacyPackages.x86_64-linux.groups."${{ matrix.group }}".imagebuilder'
-
-  images:
-    needs: [ setup, imagebuilder ]
-    if: ${{ !cancelled() && needs.setup.result == 'success' }}
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        router: ${{ fromJson(needs.setup.outputs.routers) }}
-      fail-fast: false
-    steps:
-      - *free-disk-space
-      - *allow-userns
-      - *checkout
-      - *install-nix
-      - *attic
       - name: Build image for ${{ matrix.router }}
         run: nix build -L .#${{ matrix.router }}
       - name: Rename files

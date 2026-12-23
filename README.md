@@ -5,6 +5,8 @@
 
 Where all water gathers: the origin of all my ImmortalWrt device images.
 
-Each router in `routers/` names a channel from [immortalwrt.nix](https://github.com/codgician/immortalwrt.nix), a target, a device profile, packages and files. Images are built from source: routers on the same channel and target share one ImageBuilder, built with the union of their packages, and the channel's metadata checks every target, profile and package name when the flake is evaluated. Release channels such as `immortalwrt-25.12` follow upstream point releases automatically.
+Each router in `routers/` names a target, a device profile, packages and files. [`image.nix`](image.nix) composes its image with the official ImageBuilder, pinned by [nix-immortalwrt-imagebuilder](https://github.com/codgician/nix-immortalwrt-imagebuilder). Images follow the newest 25.12 point release and the package updates upstream publishes for it. `ap` uses OpenWrt's snapshot ImageBuilder, pinned by [nix-openwrt-imagebuilder](https://github.com/astro/nix-openwrt-imagebuilder), because ImmortalWrt does not publish one for the device yet.
 
-CI builds the toolchain, the ImageBuilder and the images in separate jobs and caches them in the `immortalwrt` Attic cache; images are published to releases.
+A build fails if a requested package is missing from the image, or if a package is older than the minimum version listed in `image.nix`.
+
+CI rebuilds the images when the pins change, caches downloads in the `immortalwrt` Attic cache, because upstream deletes replaced packages, and publishes the images to releases.

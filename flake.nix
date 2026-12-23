@@ -1,7 +1,11 @@
 {
   inputs = {
-    immortalwrt.url = "github:codgician/immortalwrt.nix";
-    nixpkgs.follows = "immortalwrt/nixpkgs";
+    immortalwrt-imagebuilder.url = "github:codgician/nix-immortalwrt-imagebuilder";
+    nixpkgs.follows = "immortalwrt-imagebuilder/nixpkgs";
+    openwrt-imagebuilder = {
+      url = "github:astro/nix-openwrt-imagebuilder";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   nixConfig = {
@@ -13,7 +17,8 @@
     {
       self,
       nixpkgs,
-      immortalwrt,
+      immortalwrt-imagebuilder,
+      openwrt-imagebuilder,
     }:
     let
       lib = nixpkgs.lib.extend (
@@ -31,55 +36,21 @@
       bundleNames = getNixFileNamesWithoutExt ./bundles;
       bundles = lib.genAttrs bundleNames (name: import ./bundles/${name}.nix);
       routerNames = getFolderNames ./routers;
-
-      # Each router names its channel, target, device profile, packages and files.
-      mkRouters =
-        pkgs:
-        lib.genAttrs routerNames (
-          name:
-          import ./routers/${name} {
-            inherit
-              pkgs
-              lib
-              bundles
-              self
-              name
-              ;
-            inherit (immortalwrt.legacyPackages.${pkgs.stdenv.hostPlatform.system}) channels;
-          }
-        );
-
-      # Routers on the same channel and target share one ImageBuilder, built from source with
-      # the union of their packages: { "<channel>-<target>" = { channel; target; routers; }; }
-      mkGroups =
-        routers:
-        lib.mapAttrs' (
-          _: names:
-          let
-            router = routers.${lib.head names};
-          in
-          lib.nameValuePair "${router.channel.name}-${lib.replaceStrings [ "/" ] [ "-" ] router.target}" {
-            inherit (router) channel target;
-            routers = names;
-          }
-        ) (lib.groupBy (n: "${routers.${n}.channel.name} ${routers.${n}.target}") routerNames);
-
-      mkImages =
-        routers:
-        lib.concatMapAttrs (
-          _: group:
-          lib.mapAttrs (n: image: (routers.${n}.overrideImage or lib.id) image) (
-            group.channel.mkImages (
-              lib.genAttrs group.routers (
-                n:
-                removeAttrs routers.${n} [
-                  "channel"
-                  "overrideImage"
-                ]
-              )
-            )
-          )
-        ) (mkGroups routers);
+      mkImage =
+        pkgs: name:
+        import ./image.nix {
+          inherit
+            pkgs
+            lib
+            bundles
+            name
+            ;
+          imagebuilders = {
+            immortalwrt = immortalwrt-imagebuilder.lib;
+            openwrt = openwrt-imagebuilder.lib;
+          };
+          router = import ./routers/${name} { inherit pkgs lib name; };
+        };
     in
     {
       apps = foreachArch (pkgs: (lib.genAttrs appNames (mkApp pkgs)));
@@ -96,22 +67,6 @@
         }
       );
 
-      packages = foreachArch (pkgs: mkImages (mkRouters pkgs));
-
-      # Build stages per group, so CI can build (and cache) them in separate jobs
-      legacyPackages = foreachArch (
-        pkgs:
-        let
-          routers = mkRouters pkgs;
-          images = self.packages.${pkgs.stdenv.hostPlatform.system};
-        in
-        {
-          groups = lib.mapAttrs (_: group: {
-            inherit (group) routers;
-            toolchain = group.channel.toolchain.${group.target};
-            imagebuilder = images.${lib.head group.routers}.imagebuilder;
-          }) (mkGroups routers);
-        }
-      );
+      packages = foreachArch (pkgs: (lib.genAttrs routerNames (mkImage pkgs)));
     };
 }

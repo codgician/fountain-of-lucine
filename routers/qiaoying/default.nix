@@ -1,39 +1,15 @@
 # BananaPi R3-Mini
-{
-  name,
-  pkgs,
-  lib,
-  bundles,
-  channels,
-  ...
-}:
+{ name, pkgs, ... }:
 
-let
-  channel = channels."immortalwrt-25.12-snapshot";
-  baremetal = true;
+{
   target = "mediatek";
   variant = "filogic";
-  release = channel.version;
-  packageLists = builtins.mapAttrs (
-    k: v:
-    v {
-      inherit
-        lib
-        release
-        target
-        variant
-        baremetal
-        ;
-    }
-  ) bundles;
-in
-{
-  inherit channel;
-  target = "${target}/${variant}";
   profile = "bananapi_bpi-r3-mini";
+  features.baremetal = true;
   rootFsPartSize = 7384;
   packages =
-    with packageLists;
+    bundles:
+    with bundles;
     apps
     ++ common
     ++ collectd

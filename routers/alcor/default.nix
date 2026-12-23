@@ -1,52 +1,36 @@
 # GL.iNet XE3000
-{
-  name,
-  pkgs,
-  lib,
-  bundles,
-  channels,
-  ...
-}:
+{ name, pkgs, ... }:
 
 let
-  channel = channels."immortalwrt-25.12-snapshot";
-  baremetal = true;
-  target = "mediatek";
-  variant = "filogic";
-  release = channel.version;
-  packageLists = builtins.mapAttrs (
-    k: v:
-    v {
-      inherit
-        lib
-        release
-        target
-        variant
-        baremetal
-        ;
-      qmi = true;
-      mhi = true;
-      # two cores; irqbalance only adds a periodic wakeup
-      irqbalance = false;
-    }
-  ) bundles;
-
-  # po2lmo from the channel's own LuCI feed, to compile translations of the files added here
+  # LuCI's translation compiler, for the files added here
   po2lmo = pkgs.stdenv.mkDerivation {
-    pname = "po2lmo";
-    inherit (channel) version;
-    src = (lib.findFirst (feed: feed.name == "luci") (throw "no luci feed") channel.feeds).src;
+    name = "po2lmo";
+    src = pkgs.fetchFromGitHub {
+      owner = "immortalwrt";
+      repo = "luci";
+      rev = "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99";
+      sparseCheckout = [ "modules/luci-base/src" ];
+      hash = "sha256-2ZaJ89STd60yqqMtTxvvfaaMCgqxvJr5jCf8QHIx/+w=";
+    };
     dontConfigure = true;
     buildPhase = "make -C modules/luci-base/src po2lmo";
     installPhase = "install -Dm755 modules/luci-base/src/po2lmo $out/bin/po2lmo";
   };
 in
 {
-  inherit channel;
-  target = "${target}/${variant}";
+  target = "mediatek";
+  variant = "filogic";
   profile = "glinet_gl-xe3000";
+  features = {
+    baremetal = true;
+    qmi = true;
+    mhi = true;
+    # two cores; irqbalance only adds a periodic wakeup
+    irqbalance = false;
+  };
   packages =
-    with packageLists;
+    bundles:
+    with bundles;
     apps
     ++ cellular
     ++ common

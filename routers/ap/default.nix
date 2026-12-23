@@ -1,49 +1,29 @@
-# Gemtek / Brightspeed XR1710G, OpenWrt U-Boot UBI layout
+# Gemtek / Brightspeed XR1710G, OpenWrt U-Boot chainloader layout
 {
   name,
   pkgs,
   lib,
-  bundles,
-  channels,
   ...
 }:
 
-let
-  # naoki66's fork; upstream ImmortalWrt has no XR1710G support
-  channel = channels.gemtek;
-  baremetal = true;
+{
+  # ImmortalWrt has not published an ImageBuilder with this device yet
+  distribution = "openwrt";
+  release = "snapshot";
   target = "airoha";
   variant = "an7581";
-  release = if lib.hasSuffix "SNAPSHOT" channel.version then "snapshot" else channel.version;
-  packageLists = builtins.mapAttrs (
-    k: v:
-    v {
-      inherit
-        lib
-        release
-        target
-        variant
-        baremetal
-        ;
-    }
-  ) bundles;
-in
-{
-  inherit channel;
-  target = "${target}/${variant}";
   # Wi-Fi, NPU and PHY firmware come with the device profile
   profile = "gemtek_xr1710g-ubi";
+  features.baremetal = true;
   packages =
-    with packageLists;
+    bundles:
+    with bundles;
     common
     ++ collectd
-    ++ tools
+    # OpenWrt has no tcping
+    ++ lib.remove "tcping" tools
     ++ [
-      # upstream ImmortalWrt targets add these by default; the fork's airoha target does not
       "luci"
-      "default-settings-chn"
-
-      "-libustream-openssl"
       "luci-ssl"
     ];
 
