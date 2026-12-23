@@ -29,10 +29,11 @@ let
   # Packages newer than the ones ImmortalWrt has published. apk installs the newest version it
   # finds, so an entry has no effect once upstream catches up and can then be removed.
   newerPackages = [
-    # noarch, from OpenWrt's feed
+    # noarch, from OpenWrt's feed. Upstream rebuilds it in place, which changes the hash even when
+    # only timestamps differ; the Attic cache keeps the pinned build available.
     (pkgs.fetchurl {
       url = "https://downloads.openwrt.org/releases/25.12.7/packages/x86_64/packages/ddns-scripts-2.8.7-r3.apk";
-      hash = "sha256-ONUoO/cGyhLgdQkZZaQN7vzd+tnolXpaYGYI2r8MZR8=";
+      hash = "sha256-l6knyKXC/POgPqqkmQ9dPQLgLTP/qv/Mzt3vxoMMAfk=";
     })
   ];
 
