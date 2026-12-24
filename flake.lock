@@ -87,11 +87,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1798040538,
-        "narHash": "sha256-FtILmVyjz9yuyf213u6LL9V4Gk1DYkYhEIaXVSXESeg=",
+        "lastModified": 1798126485,
+        "narHash": "sha256-kV7O3FB6Frd2s9GgvBY1+MG21/Z0V85euCbp17BQ4io=",
         "owner": "astro",
         "repo": "nix-openwrt-imagebuilder",
-        "rev": "ac2c4fbf8ddacc03e418761ce20a1036e99e2694",
+        "rev": "e6086cfeb060aa73b83d9b20fb13b4748e31876d",
         "type": "github"
       },
       "original": {
