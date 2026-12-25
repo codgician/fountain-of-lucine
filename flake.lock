@@ -49,11 +49,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797393741,
-        "narHash": "sha256-9rcZb/Oz1+tKdIqWA7l/CBPe7NFy/CfZ9sZNX8ZBLXY=",
+        "lastModified": 1798214428,
+        "narHash": "sha256-03duWnve3EkKo38Q9IVRi4brpFqt68jQMlkk9XUE0bo=",
         "owner": "codgician",
         "repo": "nix-immortalwrt-imagebuilder",
-        "rev": "c856c93827cf1e23e4b81c033ed276244fe22ca3",
+        "rev": "e616ba8775e6ed65439fd71270b8045efaf81234",
         "type": "github"
       },
       "original": {
@@ -87,11 +87,11 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1798126485,
-        "narHash": "sha256-kV7O3FB6Frd2s9GgvBY1+MG21/Z0V85euCbp17BQ4io=",
+        "lastModified": 1798213809,
+        "narHash": "sha256-kBEWuxSmdiaKu0UWiQF8kxcnYK4/v6H8gm2xnKbPMr4=",
         "owner": "astro",
         "repo": "nix-openwrt-imagebuilder",
-        "rev": "e6086cfeb060aa73b83d9b20fb13b4748e31876d",
+        "rev": "2838396d0520f3ea622245f12d38916646fcfdb1",
         "type": "github"
       },
       "original": {
