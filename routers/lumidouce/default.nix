@@ -41,10 +41,14 @@
     cp -r ${./nftables.d}/. $out/usr/share/nftables.d
 
     mkdir -p $out/etc/uci-defaults
+    # dhcpv6_assignall=0: DHCPv6 leases only the ULA, which stays when the ISP changes the public
+    # prefix. .lan names point to every leased address, but Apple devices take just the first one of
+    # a lease. Public addresses come from SLAAC.
     cat > $out/etc/uci-defaults/99-custom <<EOF
     uci -q batch << EOI
     set system.hostname='${name}'
     set network.lan.ipaddr=192.168.0.1
+    set dhcp.lan.dhcpv6_assignall=0
     commit
     EOI
     EOF
