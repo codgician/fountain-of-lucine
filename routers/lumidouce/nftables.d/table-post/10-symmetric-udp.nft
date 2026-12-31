@@ -1,0 +1,33 @@
+# macOS sends the media of a High Performance screen sharing session to UDP
+# ports 5900 and 5901 of the viewer, not to the port the viewer's packets came
+# from. HomeProxy's server sends from random ports, so give its packets to
+# these ports the same source port. Each source port can serve only one
+# connection per host: the short timeouts free it when sing-box changes sockets.
+set symmetric_udp_ports {
+	type inet_service
+	flags interval
+	elements = { 5900-5901 }
+}
+
+ct timeout symmetric_udp4 {
+	protocol udp
+	l3proto ip
+	policy = { unreplied : 1, replied : 3 }
+}
+
+ct timeout symmetric_udp6 {
+	protocol udp
+	l3proto ip6
+	policy = { unreplied : 1, replied : 3 }
+}
+
+chain symmetric_udp_timeout {
+	type filter hook output priority filter; policy accept;
+	oifname $lan_devices meta nfproto ipv4 udp dport @symmetric_udp_ports ct timeout set "symmetric_udp4"
+	oifname $lan_devices meta nfproto ipv6 udp dport @symmetric_udp_ports ct timeout set "symmetric_udp6"
+}
+
+chain symmetric_udp_srcnat {
+	type nat hook postrouting priority srcnat - 1; policy accept;
+	oifname $lan_devices fib saddr type local udp dport @symmetric_udp_ports counter masquerade to :udp dport
+}
