@@ -49,11 +49,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1798735041,
-        "narHash": "sha256-repUtBk4GpYje6iF9eprqro4prODqCO+9Z1NX6D1Cho=",
+        "lastModified": 1798822757,
+        "narHash": "sha256-WBIZbaBbtL/I0UXJ8GH8fH9CvInZmtZwmgCyCsBcqiI=",
         "owner": "codgician",
         "repo": "nix-immortalwrt-imagebuilder",
-        "rev": "d68ea2f674c3212735d505c1d62b3173b0c1885c",
+        "rev": "9a3f3cc3ff6ccd0e9ce34540028d63fc87e7ae31",
         "type": "github"
       },
       "original": {
